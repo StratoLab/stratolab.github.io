@@ -1,7 +1,7 @@
 # Lesson 3: Temperature, Pressure, and Altitude
 
 ### Pre-requisites
-* Complete [Lesson 1: Blinking Light](../lesson-1/README.md)
+* Complete [Lesson 2: Blinky Light](../lesson-2/README.md)
 * [Thonny Python IDE](https://thonny.org/) installed on your computer
 * All necessary hardware components (Raspberry Pi Pico, BPM-180 module, breadboard, wires, USB cable, computer)
 
@@ -30,8 +30,8 @@ BMP-180 Pins | Description | Pi Pico Pins
 ------------ | ----------- | ------------
 GND          | Ground | GND (38)
 VIN          | (Voltage In): Provides power to the BMP-180.  | 3.3V (36)
-SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | GP17 (19)
-SDA          | (Serial Data): Used for data exchange | GP16 (18)
+SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | I2C1 SCL / GP19 (25)
+SDA          | (Serial Data): Used for data exchange | I2C1 SDA / GP18 (24)
 
 ![bmp-180-diagram](assets/images/pi-pico-bmp180.png)
 
@@ -129,8 +129,8 @@ from drivers import bmp180
 import time
 
 def initialize_bmp180_module(scl_pin_location, sda_pin_location):
-    # Initialize I2C using available I2C pins
-    bus =  I2C(0,
+    # Initialize I2C bus 1. On the Pico, GP18 (SDA) and GP19 (SCL) belong to I2C1, not I2C0.
+    bus =  I2C(1,
                scl=Pin(scl_pin_location), # take SCL as input into the function and use it here
                sda=Pin(sda_pin_location), # take SDA as input into the function and use it here
                freq=100000)
@@ -146,7 +146,7 @@ def initialize_bmp180_module(scl_pin_location, sda_pin_location):
 if __name__ == "__main__" :
     # Main entrypoint. Primary code functions start here.
     
-    bmp180 = initialize_bmp180_module(17,16) # initialize the BMP180 using our function.
+    bmp180 = initialize_bmp180_module(19,18) # initialize the BMP180 using our function.
                                              # Assign it to a variable of your choosing. In this example we call it `bmp180`
     
     while True:

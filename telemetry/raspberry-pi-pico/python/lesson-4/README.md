@@ -1,7 +1,7 @@
 # Lesson 4: GPS Coordinates
 
 ### Pre-requisites
-* Complete [Lesson 1: Blinking Light](../lesson-1/README.md)
+* Complete [Lesson 2: Blinky Light](../lesson-2/README.md)
 * [Thonny Python IDE](https://thonny.org/) installed on your computer
 * All necessary hardware components (Raspberry Pi Pico, GTU-7 module, breadboard, wires, USB cable, computer)
 
