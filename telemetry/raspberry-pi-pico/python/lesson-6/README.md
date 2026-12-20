@@ -58,8 +58,10 @@ The steps in this section will use the previous hardware and driver sections to 
 
 1. Using Thonny, open the `main.py` file in [Lesson 6: /src/main.py](https://github.com/StratoLab/telemetry/blob/main/raspberry-pi-pico/python/lesson-6/src/main.py).
 
-1. Verify that your drivers folder contains all the files needed
-   <br>![files-menu](assets/images/FinishedFiles.png)
+1. Verify that the libraries from earlier lessons are on your Raspberry Pi Pico:
+    * The `drivers` folder contains `__init__.py`, `bmp180.py` (Lesson 3) and `gtu7.py` (Lesson 4).
+      <br>![Thonny Files panel showing the drivers folder on the Pico with bmp180.py, gtu7.py and __init__.py](assets/images/FinishedFiles.png)
+    * The `sdcard` library is installed (Lesson 5). In Thonny, _Tools > Manage Packages_ lists it as installed.
 
 1. Run the script.
    
@@ -158,7 +160,7 @@ def init_gtu7(test=True): # By defaulting test to `True`, debugging always runs.
 
 * `ERROR: No module named (drivers, sdcard, ...)`
     
-    If you see this error it means Python is not able to locate a module to be imported. This can occur because the version of MicroPyhon you are using does not support the module you are trying to import. Specifically for this lesson it likely applies to the `drivers` step. Ensure the `drivers` folder and its contents, `sdcard.py` and `__init__.py`, are saved to the Raspberry Pi Pico device and _not_ your computer.
+    If you see this error it means Python is not able to locate a module to be imported. This can occur because the version of MicroPyhon you are using does not support the module you are trying to import. For `drivers`, ensure the `drivers` folder and its contents, `__init__.py`, `bmp180.py` and `gtu7.py`, are saved to the Raspberry Pi Pico device and _not_ your computer. For `sdcard`, install the library with Thonny's _Tools > Manage Packages_ as described in Lesson 5.
 
     Example error message:
     ```sh

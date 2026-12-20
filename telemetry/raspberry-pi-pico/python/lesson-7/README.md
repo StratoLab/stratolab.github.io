@@ -31,7 +31,7 @@ SDA          | (Serial Data): Used for data exchange | GP16 (21)
 
 ### Install the SSD1306 Library
 
-Some modules are supported by existing drivers, or libraries offered from within the Thonny IDE. the SSD1306 is one such module with a supported library. This makes interfacing with the device and writing your application code much easier!
+Some modules are supported by existing drivers, or libraries offered from within the Thonny IDE. The SSD1306 is one such module: its `ssd1306` library comes from [micropython-lib](https://github.com/micropython/micropython-lib), MicroPython's official collection of libraries. This makes interfacing with the device and writing your application code much easier!
 
 1. Connect your Raspberry Pi Pico to your computer using the USB cable.
 
@@ -41,11 +41,11 @@ Some modules are supported by existing drivers, or libraries offered from within
 
 1. Click _Tools_ then  _Manage Packages_
 
-1. Type "ssd1306" in the search bar and click _Search on PyPi_
+1. Type "ssd1306" in the search bar and click _Search micropython-lib and PyPI_
 
     ![package-manager](assets/images/package-manager.png)
 
-1. Select the **micropython-ssd1306** option from the search results.
+1. Select the **ssd1306** result from micropython-lib.
 
 1. Click _Install_. This will install the supported library for the SSD1306 OLED device.
 
