@@ -84,11 +84,13 @@ The steps in this section will use the previous hardware and driver sections to 
     Example output:
 
     ```
-    Latitude: 	 4026.774
-    Longitude: 	 -8902.08
+    Latitude: 	 40.446233
+    Longitude: 	 -89.034667
     Satellites:  6
     Time:		 18:46:14
     ```
+
+    Latitude and longitude are shown in decimal degrees, the format used by most maps. You can paste them into a map search to see the location. A negative latitude means south of the equator, and a negative longitude means west of the prime meridian.
 
 #### Is Your GPS Module Not Connecting?
 
