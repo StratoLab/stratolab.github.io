@@ -44,10 +44,13 @@ RXD          | (Receive): Receiver pin used for serial communication | UART1 TX 
 **Pressure Temperature Sensor** | |
 GND          | Ground | GND (38)
 VIN          | (Voltage In): Provides power to the BMP-180.  | 3.3V (36)
-SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | GP17 (19)
-SDA          | (Serial Data): Used for data exchange | GP16 (18)
+SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | I2C1 SCL / GP19 (25)
+SDA          | (Serial Data): Used for data exchange | I2C1 SDA / GP18 (24)
 
 ![bringing-it-all-together](assets/images/pi-pico-bringing-it-all-together.png)
+
+> ⚠️ **WARNING: GPS AIRBORNE MODE**
+> The GT-U7 is a u-blox compatible GPS module. Out of the box it runs in a "portable" mode meant for people and cars on the ground, and in that mode it stops reporting positions above 12,000 m (about 39,000 ft). Your balloon will fly much higher, so without a change you would lose most of the flight's GPS data. The lesson code calls `gtu7.setGPS_DynamicMode6()` at startup to switch the module into "airborne" mode and prints whether the module confirmed the change. Some GT-U7 boards use chips that ignore this command. If the code reports that airborne mode was *not* confirmed, do not fly that GPS module until a mentor has checked it.
 
 ### Main program
 

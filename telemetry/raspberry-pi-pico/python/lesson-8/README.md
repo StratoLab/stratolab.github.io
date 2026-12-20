@@ -30,8 +30,8 @@ Module/Controller Pin | Description | Breadboard (BB) / Pi Pico Pins
 **SSD1306 OLED Display** | |
 GND          | (Ground): Connect to the ground pin on Pico | GND (38)
 VCC          | (Voltage Common Collector): Provides power to the module. Connect to the 3.3V pin on Pico | 3.3V (36)
-SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | GP10 (17)
-SDA          | (Serial Data): Used for data exchange | GP16 (16)
+SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | I2C0 SCL / GP17 (22)
+SDA          | (Serial Data): Used for data exchange | I2C0 SDA / GP16 (21)
 **SD Card** | |
 VCC         | (Voltage Common Collector): Provides power to the HW-125.  | VBUS 5v (40)
 GND         | Ground | GND (38)
@@ -42,8 +42,8 @@ CS          | (Chip Select): Control pin used to select one (or set) of devices 
 **Pressure Temperature Sensor** | |
 GND          | Ground | GND (38)
 VIN          | (Voltage In): Provides power to the BMP-180.  | 3.3V (36)
-SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | GP17 (19)
-SDA          | (Serial Data): Used for data exchange | GP16 (18)
+SCL          | (Serial Clock): Accepts clock pulses from the Pico to synchronize data transmission | I2C1 SCL / GP19 (25)
+SDA          | (Serial Data): Used for data exchange | I2C1 SDA / GP18 (24)
 **GPS Sensor** | |
 GND          | Ground | GND (38)
 VCC          | (Voltage In): Provides power.  | 3.3V (36)
@@ -52,6 +52,11 @@ TXD          | (Transmit): Transmission pin used for serial communication | UART
 RXD          | (Receive): Receiver pin used for serial communication | UART1 TX / GP4 (6)
 
 ![launch](assets/images/raspberry-pi-pico-launch.png)
+
+Notice that the OLED display and the BMP-180 use two different I2C buses. The OLED uses I2C0 on GP16 and GP17. The BMP-180 uses I2C1 on GP18 and GP19. On the Raspberry Pi Pico, each GP pin can only be used by the I2C bus it is built for, so the bus number in your code (`I2C(0)` or `I2C(1)`) must match the pins you wired. Check your pinout diagram to see which pins belong to which bus.
+
+> ⚠️ **WARNING: GPS AIRBORNE MODE**
+> The GT-U7 is a u-blox compatible GPS module. Out of the box it runs in a "portable" mode meant for people and cars on the ground, and in that mode it stops reporting positions above 12,000 m (about 39,000 ft). Your balloon will fly much higher, so without a change you would lose most of the flight's GPS data. The lesson code calls `gtu7.setGPS_DynamicMode6()` at startup to switch the module into "airborne" mode and prints whether the module confirmed the change. Some GT-U7 boards use chips that ignore this command. If the code reports that airborne mode was *not* confirmed, do not fly that GPS module until a mentor has checked it.
 
 ### Main program
 

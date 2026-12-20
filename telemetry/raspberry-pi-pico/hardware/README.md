@@ -39,8 +39,7 @@ ESP32 Camera Madule Camera Back
 - All Raspberry Pico Offerings
 ![All Raspberry Pico Offerings](assets/images/raspberrypico_all.jpg)
 - Raspberry Pico
-![Raspberry Pico - Front](assets/images/raspberrypico__back.jpg)
-![Raspberry Pico - Back](assets/images/raspberrypico__back.jpg)
+![Raspberry Pico - Front](assets/images/raspberrypico_front.jpg)
 - Raspberry Pico H - Headers
 ![Raspberry Pico - H](assets/images/raspberrypico_h.jpg)
 - Raspberry Pico H - Front

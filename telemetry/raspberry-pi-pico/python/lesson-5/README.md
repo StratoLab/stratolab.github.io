@@ -1,7 +1,7 @@
 # Lesson 5: Writing Data to SD Card Module
 
 ### Pre-requisites
-* Complete [Lesson 1: Blinking Light](../lesson-1/README.md)
+* Complete [Lesson 2: Blinky Light](../lesson-2/README.md)
 * [Thonny Python IDE](https://thonny.org/) installed on your computer
 * A FAT32 formatted micro SD card 32GB or less. Use [How to Format SD Card on Mac, Windows, Android and Camera](https://www.cisdem.com/resource/how-to-format-sd-card.html) as a guide.
 * All necessary hardware components (Raspberry Pi Pico, HW-125 SDCard module, breadboard, wires, USB cable, computer)
