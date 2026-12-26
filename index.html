@@ -6,7 +6,8 @@
   <meta name="description" content="StratoLab - Educational STEM project for launching high-altitude balloons to the stratosphere">
   <title>StratoLab - High Altitude Balloon STEM Project</title>
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.min.js"></script>
+  <!-- marked is bundled so lessons render when CDNs are blocked; see assets/vendor/README.md -->
+  <script src="assets/vendor/marked-18.4.1.umd.js"></script>
 </head>
 <body>
   <!-- Header -->
@@ -103,6 +104,9 @@
     let allItems = []; // Flat list of all navigable items for lookup
     let searchIndex = [];
     let activeSearchIndex = -1;
+    let sequences = new Map(); // id → ordered list the item belongs to
+    let pathToId = new Map();  // markdown path → item id
+    let trackOf = new Map();   // item id → track id
     const contentStore = new Map(); // id → stripped plain text
 
     // ===== Pinout Configuration =====
@@ -126,6 +130,11 @@
         altText: 'Heltec ESP32-S3 Tracker V1 pinout diagram showing GPIO pins, power pins, ADC/DAC, SPI, I2C, and LoRa connections'
       }
     };
+
+    // ===== Storage (may be unavailable, e.g. private mode or locked-down browsers) =====
+    function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+    function storeRemove(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
 
     // ===== Initialization =====
     document.addEventListener('DOMContentLoaded', init);
@@ -176,12 +185,16 @@
     // ===== Build flat lookup of all items =====
     function buildItemLookup() {
       allItems = [];
+      sequences = new Map();
+      pathToId = new Map();
+      trackOf = new Map();
       
       // Add shared items
       config.shared.forEach(item => {
         if (item.children) {
           item.children.forEach(child => {
             allItems.push(child);
+            sequences.set(child.id, item.children);
           });
         } else {
           allItems.push(item);
@@ -192,8 +205,47 @@
       config.tracks.forEach(track => {
         track.sections.forEach(section => {
           allItems.push(section);
+          sequences.set(section.id, track.sections);
+          trackOf.set(section.id, track.id);
         });
       });
+
+      allItems.forEach(item => {
+        if (item.path) pathToId.set(item.path, item.id);
+      });
+    }
+
+    // ===== Previous / Next =====
+    // Steps through the item's own group (a track, or Balloon), skipping stubs.
+    // An item may set "next" in site-config.json to continue into another group.
+    function getNeighbours(id) {
+      const list = (sequences.get(id) || []).filter(i => !i.stub || i.id === id);
+      const idx = list.findIndex(i => i.id === id);
+      if (idx === -1) return { prev: null, next: null };
+      const item = list[idx];
+      return {
+        prev: list[idx - 1] || null,
+        next: item.next ? findItemById(item.next) : (list[idx + 1] || null)
+      };
+    }
+
+    function renderPager(id) {
+      const { prev, next } = getNeighbours(id);
+      if (!prev && !next) return '';
+      const link = (it, dir, label) => it
+        ? `<a class="pager-${dir}" href="#${escapeHtml(it.id)}"><span class="pager-label">${label}</span><span class="pager-title">${escapeHtml(it.title)}</span></a>`
+        : '<span></span>';
+      return `<nav class="pager" aria-label="Previous and next page">${link(prev, 'prev', 'Previous')}${link(next, 'next', 'Next')}</nav>`;
+    }
+
+    // Resolve "a/b/../c.md" style paths so links can be matched to site-config.json
+    function normalizePath(path) {
+      const out = [];
+      path.split('/').forEach(part => {
+        if (part === '..') out.pop();
+        else if (part !== '.' && part !== '') out.push(part);
+      });
+      return out.join('/');
     }
 
     // ===== Build search index =====
@@ -266,7 +318,7 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function extractExcerpt(text, query) {
@@ -573,10 +625,15 @@
         let html = marked.parse(markdown);
         html = rewritePaths(html, path);
         
-        document.getElementById('content').innerHTML = html;
+        document.getElementById('content').innerHTML = html + renderPager(id);
         
         // Update state
         activeId = id;
+        // If a track filter is on and this page belongs to another track, follow it
+        const pageTrack = trackOf.get(id);
+        if (pageTrack && activeTrack !== 'all' && activeTrack !== pageTrack) {
+          selectTrackButton(pageTrack);
+        }
         window.location.hash = id;
         updateSidebarActiveState();
         updatePinoutFabVisibility();
@@ -616,8 +673,16 @@
       // Rewrite a href (for relative links)
       container.querySelectorAll('a[href]').forEach(link => {
         const href = link.getAttribute('href');
-        if (href && !href.startsWith('http') && !href.startsWith('#') && !href.startsWith('/') && !href.startsWith(baseDir)) {
-          link.setAttribute('href', baseDir + href);
+        if (href && !href.startsWith('http') && !href.startsWith('#') && !href.startsWith('mailto:')) {
+          let resolved = href.startsWith('/') ? href.slice(1)
+            : href.startsWith(baseDir) ? href : baseDir + href;
+          // Links to pages in the sidebar stay inside the site
+          const id = pathToId.get(normalizePath(resolved.split('#')[0].split('?')[0]));
+          if (id) {
+            link.setAttribute('href', '#' + id);
+          } else if (!href.startsWith('/')) {
+            link.setAttribute('href', resolved);
+          }
         }
       });
       
@@ -631,15 +696,59 @@
       updateSidebarActiveState();
       updatePinoutFabVisibility();
       
+      const steps = [
+        { id: 'initial-research', title: 'Research', text: 'Learn how high-altitude balloon flights work.' },
+        { id: 'materials', title: 'Gather materials', text: 'Parts list for the payload.' },
+        { track: true, title: 'Build your payload', text: 'Follow one track below, lesson by lesson.' },
+        { id: 'balloon-overview', title: 'Prepare the balloon', text: 'Supplies, assembly and flight prediction.' },
+        { id: 'balloon-checklist', title: 'Launch', text: 'Launch-day checklist.' }
+      ];
+      const trackInfo = {
+        pico: { lang: 'MicroPython', blurb: 'Beginner friendly. Program in Python with Thonny.' },
+        arduino: { lang: 'C / Arduino IDE', blurb: 'Classic Arduino Uno with C sketches.' },
+        esp32: { lang: 'C / Arduino IDE', blurb: 'All-in-one board with GPS, display and LoRa radio.' }
+      };
+      const stepHtml = steps.map((st, i) => {
+        const body = `<span class="step-num">${i + 1}</span><span class="step-title">${escapeHtml(st.title)}</span><span class="step-text">${escapeHtml(st.text)}</span>`;
+        return st.track
+          ? `<li class="step step-track"><a href="#tracks">${body}</a></li>`
+          : `<li class="step"><a href="#${escapeHtml(st.id)}">${body}</a></li>`;
+      }).join('');
+      const trackHtml = config.tracks.map(t => {
+        const live = t.sections.filter(s => !s.stub);
+        const lessons = live.filter(s => /lesson/.test(s.id)).length;
+        const info = trackInfo[t.id] || { lang: '', blurb: '' };
+        return `<button class="track-card" data-track="${escapeHtml(t.id)}" data-first="${escapeHtml(live[0].id)}">
+            <span class="track-card-lang">${escapeHtml(info.lang)}</span>
+            <span class="track-card-title">${escapeHtml(t.title)}</span>
+            <span class="track-card-text">${escapeHtml(info.blurb)}</span>
+            <span class="track-card-meta">${lessons} lessons · Start with ${escapeHtml(live[0].title)}</span>
+          </button>`;
+      }).join('');
+
       document.getElementById('content').innerHTML = `
         <div class="landing">
-          <img src="assets/images/stratolab.svg" alt="StratoLab logo" class="landing-logo">
-          <h1>Welcome to StratoLab!</h1>
+          <div class="landing-hero">
+            <img src="assets/images/stratolab.svg" alt="" class="landing-logo">
+            <div>
+              <h1>Build a payload. Fly it to 90,000 feet.</h1>
+              <p class="landing-lede">StratoLab lessons take small groups from a bare microcontroller to a weather-balloon launch, one 45-minute class at a time.</p>
+            </div>
+          </div>
+
+          <h2>The path</h2>
+          <ol class="steps">${stepHtml}</ol>
+
+          <h2 id="landing-tracks">Choose a track</h2>
+          <div class="track-cards">${trackHtml}</div>
+
+          <h2>About StratoLab</h2>
+          <div class="landing-about">
           <p>StratoLab is a project built to be usable by schools, community groups, youth organizations, and more as an introduction to programming, electronics and team building.</p>
           <p>The <a href="https://www.weather.gov/chs/upperair" target="_blank" rel="noopener noreferrer">National Weather Service</a> launches a minimum of two high altitude balloons a day from <a href="https://www.weather.gov/upperair/nws_upper" target="_blank" rel="noopener noreferrer">91 locations</a> at 1100 and 2300 UTC to observe weather conditions used to model weather forecasts. When flying high altitude balloons, data is usually collected throughout the flight and later retrieved for analysis.</p>
           <p>This project contains lessons wherein learners will launch their own weather balloon to the stratosphere, or approximately 90,000+ feet. Throughout the balloon flight, the components within the payload will collect temperature, barometric pressure, latitude, longitude, elevation, and other telemetry data. This information is collected via the peripheral modules attached to the microcontrollers within the payload and stored in an SD card for analysis after recovery.</p>
           
-          <h2>Hands-on Experiences</h2>
+          <h3>Hands-on Experiences</h3>
           <p>The project contains basic hands-on experiences with the following:</p>
           <ul>
             <li>Microcontrollers &amp; electronics, including wiring peripheral modules between a microcontroller and breadboard</li>
@@ -648,10 +757,23 @@
             <li>Analyzing collected data after recovering the balloon payload</li>
           </ul>
           <p>Each lesson is constructed to be completed within the timeframe of a typical classroom experience (approximately 45 minutes to 1 hour), and are designed to be completed by small groups (between 2 and 5 learners is recommended).</p>
-          
-          <p class="cta">Select a track from the sidebar to get started!</p>
+          </div>
         </div>
       `;
+
+      const content = document.getElementById('content');
+      content.querySelectorAll('.track-card').forEach(card => {
+        card.addEventListener('click', () => {
+          selectTrackButton(card.dataset.track);
+          const first = findItemById(card.dataset.first);
+          if (first) loadContent(first.path, first.id, false);
+        });
+      });
+      const trackStep = content.querySelector('.step-track a');
+      trackStep.addEventListener('click', e => {
+        e.preventDefault();
+        content.querySelector('#landing-tracks').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      });
     }
 
     // ===== Show Stub Message =====
@@ -680,10 +802,19 @@
     // ===== Update Sidebar Active State =====
     function updateSidebarActiveState() {
       document.querySelectorAll('.nav-item').forEach(btn => {
-        if (btn.dataset.id === activeId) {
-          btn.classList.add('active');
+        const isActive = btn.dataset.id === activeId;
+        btn.classList.toggle('active', isActive);
+        if (isActive) {
+          btn.setAttribute('aria-current', 'page');
+          // Make sure the current page is visible in the sidebar
+          const group = btn.closest('.nav-group');
+          if (group) {
+            group.classList.remove('collapsed');
+            group.classList.add('expanded');
+          }
+          btn.scrollIntoView({ block: 'nearest' });
         } else {
-          btn.classList.remove('active');
+          btn.removeAttribute('aria-current');
         }
       });
     }
@@ -692,16 +823,7 @@
     function setupEventListeners() {
       // Track picker buttons
       document.querySelectorAll('#track-picker button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const track = btn.dataset.track;
-          setActiveTrack(track);
-          
-          // Update active state
-          document.querySelectorAll('#track-picker button').forEach(b => {
-            b.classList.remove('active');
-          });
-          btn.classList.add('active');
-        });
+        btn.addEventListener('click', () => selectTrackButton(btn.dataset.track));
       });
       
       // Hamburger toggle (mobile)
@@ -739,7 +861,7 @@
       
       // Toast buttons
       document.getElementById('toast-continue').addEventListener('click', () => {
-        const data = localStorage.getItem('stratolab-last-visited');
+        const data = storeGet('stratolab-last-visited');
         if (data) {
           try {
             const { id } = JSON.parse(data);
@@ -756,7 +878,7 @@
       
       document.getElementById('toast-dismiss').addEventListener('click', () => {
         dismissToast();
-        localStorage.removeItem('stratolab-last-visited');
+        storeRemove('stratolab-last-visited');
       });
 
       // Pinout FAB and Modal
@@ -775,6 +897,13 @@
     }
 
     // ===== Track Picker =====
+    function selectTrackButton(track) {
+      document.querySelectorAll('#track-picker button').forEach(b => {
+        b.classList.toggle('active', b.dataset.track === track);
+      });
+      setActiveTrack(track);
+    }
+
     function setActiveTrack(track) {
       activeTrack = track;
       renderSidebar();
@@ -785,7 +914,7 @@
     function saveLastVisited(id) {
       const item = findItemById(id);
       if (item && !item.stub) {
-        localStorage.setItem('stratolab-last-visited', JSON.stringify({
+        storeSet('stratolab-last-visited', JSON.stringify({
           id: id,
           title: item.title,
           timestamp: Date.now()
@@ -794,7 +923,7 @@
     }
 
     function checkLastVisited() {
-      const data = localStorage.getItem('stratolab-last-visited');
+      const data = storeGet('stratolab-last-visited');
       if (!data) return;
       
       try {
@@ -802,7 +931,7 @@
         const thirtyDays = 30 * 24 * 60 * 60 * 1000;
         
         if (Date.now() - timestamp > thirtyDays) {
-          localStorage.removeItem('stratolab-last-visited');
+          storeRemove('stratolab-last-visited');
           return;
         }
         
@@ -811,11 +940,11 @@
         if (item && !item.stub) {
           showToast(id, title);
         } else {
-          localStorage.removeItem('stratolab-last-visited');
+          storeRemove('stratolab-last-visited');
         }
       } catch (e) {
         console.error('Error checking last visited:', e);
-        localStorage.removeItem('stratolab-last-visited');
+        storeRemove('stratolab-last-visited');
       }
     }
 
