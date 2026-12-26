@@ -47,11 +47,9 @@ Format the micro SD card as `FAT32`. Use [How to Format SD Card on Mac, Windows,
 > **Partition larger SD card to 32GB**  
 If you do not have a 32GB card you can [partition](assets/images/sdCardFormat.gif) a larger card down to 32GB and it will work as well. Be cautious in using Disk Formatter because you can accidentally reformat any attached storage device to your computer. **Double check you have selected the SD card you want to format**.
 
-### Install SD Card MicroPython Driver
+### Install the SD Card Library
 
-Drivers are code modules for enabling certain functionality. One such driver allows us to read data from the SD Card module. This driver is called `sdcard.py` and is located in the [Raspberry Pi Pico /drivers/src/](https://github.com/StratoLab/telemetry/tree/main/raspberry-pi-pico/python/drivers/src) location. The following steps will result in saving this driver to the Raspberry Pi Pico so the driver can be used by our Python code.
-
-1. Download the driver called `sdcard.py` located in the [Raspberry Pi Pico /drivers/src/](https://github.com/StratoLab/telemetry/tree/main/raspberry-pi-pico/python/drivers/src) location.
+Drivers are code modules for enabling certain functionality. The SD card module uses the `sdcard` library from [micropython-lib](https://github.com/micropython/micropython-lib), MicroPython's official collection of libraries. It is maintained by the MicroPython project, and Thonny can install it for us.
 
 1. Connect your Raspberry Pi Pico to your computer using the USB cable.
 
@@ -59,26 +57,15 @@ Drivers are code modules for enabling certain functionality. One such driver all
 
     ![stop-restart](assets/images/thonny-1.png)
 
-    You should now see `Raspberry Pi Pico` displayed in the left-hand navigation of Thonny.If the "Files" window is not displaying add it from the View > Files menu.
+1. Click _Tools_ then _Manage Packages_.
 
-    ![files-menu](assets/images/FilesView.jpg)
+1. Type "sdcard" in the search bar and click _Search micropython-lib and PyPI_.
 
-1. If one does not already exist, create a new directory in Thonny on the Raspberry Pi Pic called `drivers`.
-    
-    ![drivers-directory](assets/images/thonny-2.png)
+1. Select the **sdcard** result from micropython-lib.
 
-1. Using Thonny, select _File_ then _Open_ from the menu. Choose _This Computer_. Navigate to the location where you downloaded `sdcard.py` in a previous step. Select the file and click _Open_.
+1. Click _Install_. Thonny saves the library to the `/lib` folder on the Raspberry Pi Pico.
 
-1. Save the `sdcard.py` file to the Raspberry Pi Pico. This allows our code to use the driver to perform SD card actions in MicroPython when running on the Pi Pico. 
-
-    Click _File_ then _Save as..._. Choose _Raspberry Pi Pico_. Double-click the `drivers` folder created in a previous step. Then save the `sdcard.py` file being sure to name it `sdcard.py`.
-
-1. If a file called `__init__.py` does not already exist in the `/drivers` folder, create a new file in Thonny called `__init__.py`. 
-
-    Click _File_ then _New_. Then click _File_ then _Save as..._. Choose _Raspberry Pi Pico_ and save this empty file to the same `drivers` location as the previous step. Name the file `__init__.py`. This empty file is used by Python to indicate the `drivers` folder is to be used for Python modules.
-
-     Your finished folders and files should look like this:<br>
-    ![files-menu](assets/images/FinishedFiles.png)
+1. Click _Close_.
 
 ### SD Card Reader/Writer Program
 
@@ -130,7 +117,7 @@ You may choose to add this code to your `main.py` as a means to clear contents f
 
 ```python
 from machine import Pin, SPI
-from drivers import sdcard
+import sdcard
 
 import os
 
@@ -173,15 +160,15 @@ if __name__ == "__main__":
 
 ## Troubleshooting
 
-* `ERROR: No module named (drivers, sdcard, ...)`
+* `ERROR: No module named sdcard`
     
-    If you see this error it means Python is not able to locate a module to be imported. This can occur because the version of MicroPyhon you are using does not support the module you are trying to import. Specifically for this lesson it likely applies to the `drivers` step. Ensure the `drivers` folder and its contents, `sdcard.py` and `__init__.py`, are saved to the Raspberry Pi Pico device and _not_ your computer.
+    If you see this error it means Python is not able to locate a module to be imported. This can occur because the version of MicroPyhon you are using does not support the module you are trying to import. Specifically for this lesson it likely applies to the `sdcard` library. Open _Tools > Manage Packages_ in Thonny and check that `sdcard` is listed as installed on the Raspberry Pi Pico. If it is missing, install it again using the steps above.
 
     Example error message:
     ```sh
     Traceback (most recent call last):
       File "<stdin>", line 2, in <module>
-    ImportError: no module named 'drivers'
+    ImportError: no module named 'sdcard'
     ```
 * Validate the SD card is 32GB or smaller and formatted to FAT32
   * [How to Format SD Card on Mac, Windows, Android and Camera](https://www.cisdem.com/resource/how-to-format-sd-card.html)
